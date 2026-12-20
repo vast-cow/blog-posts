@@ -1,6 +1,6 @@
 # Blog Posts
 
-This repository contains the Markdown sources for the English and Japanese articles published on the blog. All articles live in `posts/`.
+This repository contains the Markdown sources for the articles published on the blog. All articles live in `posts/`.
 
 ## Adding and updating articles
 
