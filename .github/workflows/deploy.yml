@@ -22,6 +22,7 @@ jobs:
         working-directory: builder
     env:
       BLOG_PUBLIC_URL: ${{ vars.BLOG_PUBLIC_URL }}
+      BLOG_CONTENT_DIR: ../content
     steps:
       - name: Check out builder
         id: builder
@@ -38,22 +39,17 @@ jobs:
           path: content
           persist-credentials: false
 
-      - name: Move articles into builder
+      - name: Check for Markdown articles
         shell: bash
         run: |
           shopt -s nullglob dotglob
-          articles=()
-          for article in ../content/posts/*.md; do
-            if [[ -f "$article" && ! -L "$article" ]]; then
-              articles+=("$article")
+          for article in "$BLOG_CONTENT_DIR"/posts/*.md; do
+            if [[ ! -L "$article" && -f "$article" ]]; then
+              exit 0
             fi
           done
-          if (( ${#articles[@]} == 0 )); then
-            echo "No Markdown articles found in content/posts/" >&2
-            exit 1
-          fi
-          mkdir -p posts
-          mv -- "${articles[@]}" posts/
+          echo "No Markdown articles found in $BLOG_CONTENT_DIR/posts/" >&2
+          exit 1
 
       - name: Check build inputs
         run: |
@@ -108,8 +104,10 @@ jobs:
           dist = Path("dist")
           for name in ("index.html", "404.html", "feed.xml", "sitemap.xml", "_headers"):
               check_file(dist / name)
-          for post in Path("posts").glob("*.md"):
-              check_file(dist / post.with_suffix(".html").name)
+          posts = Path(os.environ["BLOG_CONTENT_DIR"]) / "posts"
+          for post in posts.glob("*.md"):
+              if not post.is_symlink() and post.is_file():
+                  check_file(dist / (post.name.removesuffix(".md") + ".html"))
 
           search = dist / "search"
           manifest = json.loads((search / "manifest.json").read_text())
