@@ -4,7 +4,7 @@ This repository contains the Markdown sources for the English and Japanese artic
 
 ## Adding and updating articles
 
-Add new articles to `posts/` using the filename format `YYYYMMDD-Title-{en,ja}.md`. Use `en` for English and `ja` for Japanese. To update an article, edit its Markdown file in place. Keep the filename to preserve its public URL.
+Add new articles to `posts/`. To update an article, edit its Markdown file in place. Keep the filename to preserve its public URL.
 
 ## Deployment
 
