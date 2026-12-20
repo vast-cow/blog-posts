@@ -1,0 +1,157 @@
+name: Build and deploy blog
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blog-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: builder
+    env:
+      BLOG_PUBLIC_URL: ${{ vars.BLOG_PUBLIC_URL }}
+    steps:
+      - name: Check out builder
+        id: builder
+        uses: actions/checkout@v7
+        with:
+          repository: vast-cow/blog-builder
+          ref: main
+          path: builder
+          persist-credentials: false
+
+      - name: Check out posts
+        uses: actions/checkout@v7
+        with:
+          path: builder/posts
+          persist-credentials: false
+
+      - name: Check build inputs
+        run: |
+          echo "Builder commit: ${{ steps.builder.outputs.commit }}"
+          echo "Posts commit: ${{ github.sha }}"
+          : "${BLOG_PUBLIC_URL:?Set the BLOG_PUBLIC_URL repository variable}"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          check-latest: true
+          cache: npm
+          cache-dependency-path: builder/package-lock.json
+
+      - name: Install WebKitGTK MiniBrowser
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0
+
+      - name: Cache search results
+        uses: actions/cache@v5
+        with:
+          path: builder/.cache/search/
+          key: search-${{ runner.os }}-${{ steps.builder.outputs.commit }}-${{ github.sha }}
+          restore-keys: |
+            search-${{ runner.os }}-${{ steps.builder.outputs.commit }}-
+
+      - name: Cache rendered content
+        uses: actions/cache@v5
+        with:
+          path: builder/.cache/render/
+          key: render-${{ runner.os }}-${{ steps.builder.outputs.commit }}-${{ github.sha }}
+          restore-keys: |
+            render-${{ runner.os }}-${{ steps.builder.outputs.commit }}-
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Validate build output
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from xml.etree import ElementTree
+
+          def check_file(path):
+              if not path.is_file() or not path.stat().st_size:
+                  raise SystemExit(f"Missing or empty file: {path}")
+
+          dist = Path("dist")
+          for name in ("index.html", "404.html", "feed.xml", "sitemap.xml", "_headers"):
+              check_file(dist / name)
+          for post in Path("posts").glob("*.md"):
+              check_file(dist / post.with_suffix(".html").name)
+
+          search = dist / "search"
+          manifest = json.loads((search / "manifest.json").read_text())
+          if not manifest["details"] or not manifest["title"] or not manifest["text"]:
+              raise SystemExit("Empty search index")
+          check_file(search / manifest["recent"])
+          for name in manifest["details"]:
+              check_file(search / name)
+          for kind in ("title", "text", "code"):
+              for shard in manifest[kind]:
+                  check_file(search / shard["file"])
+
+          base = os.environ["BLOG_PUBLIC_URL"].removesuffix("/") + "/"
+          if urlsplit(base).path != "/":
+              raise SystemExit("BLOG_PUBLIC_URL must point to the domain root")
+          feed = ElementTree.parse(dist / "feed.xml")
+          sitemap = ElementTree.parse(dist / "sitemap.xml")
+          links = feed.findall("channel/item/link")
+          locations = sitemap.findall(".//{*}loc")
+          if feed.findtext("channel/link") != base or not links:
+              raise SystemExit(f"Expected an RSS feed for {base} with article links")
+          if not any(node.text == base for node in locations):
+              raise SystemExit(f"Sitemap is missing the home page {base}")
+          if not all((node.text or "").startswith(base) for node in links + locations):
+              raise SystemExit(f"Expected all RSS and sitemap URLs to start with {base}")
+          PY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: blog
+          path: builder/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: blog
+          path: dist/
+
+      - name: Check Pages project name
+        env:
+          CF_PROJECT_NAME: ${{ vars.CF_PROJECT_NAME }}
+        run: |
+          : "${CF_PROJECT_NAME:?Set the CF_PROJECT_NAME repository variable}"
+          if [[ ! "$CF_PROJECT_NAME" =~ ^[a-z0-9-]+$ ]]; then
+            echo "Invalid Cloudflare Pages project name" >&2
+            exit 1
+          fi
+
+      - name: Publish to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: >-
+            pages deploy dist
+            --project-name=${{ vars.CF_PROJECT_NAME }}
+            --commit-hash=${{ github.sha }}
