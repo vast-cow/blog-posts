@@ -9,3 +9,5 @@ Add new articles to `posts/` using the filename format `YYYYMMDD-Title-{en,ja}.m
 ## Deployment
 
 On pushes to `main`, GitHub Actions builds the site from `posts/`, validates the output, and deploys it to Cloudflare Pages. You can also run the workflow manually from the Actions tab. The static site generator lives in the separate [blog-builder](https://github.com/vast-cow/blog-builder) repository.
+
+For first-time configuration, see the [Cloudflare Pages deployment setup](docs/cloudflare-pages.md).
