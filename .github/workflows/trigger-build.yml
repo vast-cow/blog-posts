@@ -1,0 +1,30 @@
+name: Trigger external blog build
+
+"on":
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch the builder workflow
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.BLOG_BUILDER_TOKEN }}
+        run: |
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            printf '%s\n' '::error::Set the BLOG_BUILDER_TOKEN repository Actions secret in blog-posts.' >&2
+            exit 1
+          fi
+
+          gh workflow run deploy.yml \
+            --repo vast-cow/blog-builder \
+            --ref main >/dev/null 2>&1 || {
+              status=$?
+              printf '::error::GitHub CLI could not dispatch vast-cow/blog-builder deploy.yml on main (exit %s).\n' "$status" >&2
+              exit "$status"
+            }
