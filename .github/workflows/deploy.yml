@@ -30,11 +30,28 @@ jobs:
           path: builder
           persist-credentials: false
 
-      - name: Check out posts
+      - name: Check out content
         uses: actions/checkout@v7
         with:
-          path: builder/posts
+          path: content
           persist-credentials: false
+
+      - name: Move articles into builder
+        shell: bash
+        run: |
+          shopt -s nullglob dotglob
+          articles=()
+          for article in ../content/posts/*.md; do
+            if [[ -f "$article" && ! -L "$article" ]]; then
+              articles+=("$article")
+            fi
+          done
+          if (( ${#articles[@]} == 0 )); then
+            echo "No Markdown articles found in content/posts/" >&2
+            exit 1
+          fi
+          mkdir -p posts
+          mv -- "${articles[@]}" posts/
 
       - name: Check build inputs
         run: |
