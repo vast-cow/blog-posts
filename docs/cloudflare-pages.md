@@ -4,15 +4,33 @@
 
 Use Direct Upload because GitHub Actions builds and validates the site using a separate builder repository. The [existing workflow](../.github/workflows/deploy.yml) then uses Wrangler to upload the generated files to Pages. See [Cloudflare's Direct Upload guide for CI/CD](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/).
 
+You can create the project using either the Cloudflare dashboard or the Wrangler CLI.
+
+### Option 1: Cloudflare dashboard
+
+1. Open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages).
+2. Click **+ Create application**.
+3. Under **Upload your static files**, click the **Need to use the legacy Pages workflow? Continue to Pages** link. If the same prompt appears again, click the link once more, for a total of two clicks.
+4. Under **Drag and drop your files**, click **Get started**.
+5. Enter a project name under **Create a name for your project**.
+6. Click **Create project**.
+
+You can also open the [project creation screen](https://dash.cloudflare.com/?to=/:account/pages/new/upload) directly.
+
+**This creates an empty Pages project. There is no need to upload files or deploy manually.** The existing GitHub Actions workflow performs the initial deployment.
+
+### Option 2: Wrangler CLI
+
 With Node.js and npm available, log in to Wrangler and create the project with `main` as its production branch. Replace `example` with your desired project name. If Wrangler prompts you to choose an account, select the account that will host the blog.
 
 ```sh
 npx wrangler login
 npx wrangler pages project create example --production-branch main
-npx wrangler pages project list
 ```
 
-Record the project name and its assigned `pages.dev` hostname from the project list or the project's page under **Workers & Pages** in the Cloudflare dashboard. Use the actual assigned hostname, which can include a suffix if the preferred hostname was taken. The public URL is the HTTPS URL for that hostname, such as `https://example.pages.dev`. It serves the blog after the first production deployment. See [Cloudflare's Direct Upload setup guide](https://developers.cloudflare.com/pages/get-started/direct-upload/) and the [Wrangler Pages command reference](https://developers.cloudflare.com/workers/wrangler/commands/pages/).
+### Confirm the project name and hostname
+
+After creating the project with either method, record the project name and its assigned `pages.dev` hostname from the project's page under **Workers & Pages** in the Cloudflare dashboard or from the output of `npx wrangler pages project list`. Use the actual assigned hostname, which can include a suffix if the preferred hostname was taken. The public URL is the HTTPS URL for that hostname, such as `https://example.pages.dev`. It serves the blog after the first production deployment. See [Cloudflare's Direct Upload setup guide](https://developers.cloudflare.com/pages/get-started/direct-upload/) and the [Wrangler Pages command reference](https://developers.cloudflare.com/workers/wrangler/commands/pages/).
 
 ## 2. Obtain Cloudflare credentials
 
