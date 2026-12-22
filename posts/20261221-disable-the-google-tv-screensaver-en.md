@@ -1,35 +1,24 @@
 ---
-title: "Disable the Google TV screensaver"
-description: "Since there is no disable option in the standard settings, we introduce the procedure of enabling developer options and turning on \"Stay awake.\" No restart or ADB commands are required, and caution is needed for burn-in on OLED TVs."
-pubDatetime: 2026-12-21T23:35:00+09:00
+title: "How to Disable the Screensaver on Chromecast with Google TV"
+description: "Enabling developer options and turning on \"Stay awake\" may help suppress the automatic launch of ambient mode. Note that depending on the OS version, it may not be effective, and that it also suppresses the screen from turning off."
+pubDatetime: 2026-12-22T12:46:00+09:00
 ---
-Yes. **With Chromecast with Google TV (4K/HD), you can effectively disable the screensaver from Developer options.**
+On Chromecast with Google TV (4K/HD), using developer options may allow you to suppress the automatic launch of the screensaver (Ambient mode).
 
-There is no item to disable it in the normal settings, but you can work around this with the following method.
+## Setup Procedure
 
-[image](https://www.google.com/s2/favicons?domain=https://www.googlenestcommunity.com\&sz=32)
+1. Open "Settings" in the top right corner of the home screen.
+2. Open "System" → "Device information".
+3. Press "Android TV OS build" 7 times in a row.
+4. Developer options become enabled.
+5. Return to "System".
+6. Open "Developer options".
+7. **Turn on "Stay awake".**
 
-Google Nest Community+2
+## Notes
 
-
-
-## **Steps to disable**
-
-1. Open "Settings" in the top right of the home screen
-2. Open "System" → "Device information"
-3. Press "Android TV OS build" 7 times in a row
-4. Developer options become enabled
-5. Return to "System"
-6. Open "Developer options"
-7. **Turn on "Stay awake"**
-
-With this, the screensaver (Ambient mode) will no longer start automatically even if left idle.
-
-## **Notes**
-
-- Restarting, factory resetting, or ADB commands are basically unnecessary.
-- Automatic screen off may also be suppressed.
-- If you use an OLED TV, be careful about burn-in.
-- Setting item names may differ slightly depending on the OS version.
-
-Also, for older Chromecast models that do not come with a remote, this method cannot be used, and the screensaver cannot be disabled.
+- Depending on the OS version, it may not be possible to suppress the launch of the screensaver.
+- Automatic sleep and screen off may also be suppressed.
+- On OLED TVs, be careful of screen burn-in.
+- Setting item names may differ depending on the OS version.
+- This method cannot be used on older Chromecast models that do not come with a remote.
