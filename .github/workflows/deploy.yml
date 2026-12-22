@@ -148,9 +148,10 @@ jobs:
       - name: Publish to Cloudflare Pages
         uses: cloudflare/wrangler-action@v4
         with:
+          workingDirectory: builder
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           command: >-
-            pages deploy builder/dist
+            pages deploy dist
             --project-name=${{ vars.CF_PROJECT_NAME }}
             --commit-hash=${{ github.sha }}
