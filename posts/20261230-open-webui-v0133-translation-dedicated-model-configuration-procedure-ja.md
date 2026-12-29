@@ -77,7 +77,6 @@ description: Stateless translation with Model controls
 version: 2.0.0
 """
 
-
 class Filter:
 
     DEFAULT_LANGUAGE = "Japanese"
@@ -103,7 +102,7 @@ class Filter:
     async def inlet(self, body: dict) -> dict:
 
         # ========================================
-        # 1. Model controls から翻訳先言語を取得
+        # 1. Get the target language from Model controls
         # ========================================
 
         # OpenAI / OpenAI-compatible API
@@ -113,47 +112,41 @@ class Filter:
         options = body.get("options")
 
         if isinstance(options, dict):
-            option_language = options.pop(
-                "target_language", None
-            )
+            option_language = options.pop("target_language", None)
 
             if language is None:
                 language = option_language
 
-        # 未設定または不正な値の場合は日本語
+        # If not set or invalid, default to Japanese
         if language not in self.SUPPORTED_LANGUAGES:
             language = self.DEFAULT_LANGUAGE
 
         # ========================================
-        # 2. 最新のユーザーメッセージを取得
+        # 2. Get the latest user message
         # ========================================
 
         latest_user_message = next(
             (
                 message
-                for message in reversed(
-                    body.get("messages", [])
-                )
+                for message in reversed(body.get("messages", []))
                 if message.get("role") == "user"
             ),
             None,
         )
 
         if latest_user_message is None:
-            raise ValueError("翻訳対象がありません")
+            raise ValueError("No text to translate")
 
         content = latest_user_message.get("content")
 
         if not isinstance(content, str):
-            raise ValueError(
-                "テキスト翻訳のみ対応しています"
-            )
+            raise ValueError("Only text translation is supported")
 
         if not content.strip():
-            raise ValueError("翻訳対象が空です")
+            raise ValueError("No text to translate")
 
         # ========================================
-        # 3. 翻訳専用プロンプトを生成
+        # 3. Generate a translation-only prompt
         # ========================================
 
         system_prompt = f"""
@@ -174,13 +167,13 @@ Rules:
 """.strip()
 
         # ========================================
-        # 4. プロンプトを結合
+        # 4. Combine the prompts
         # ========================================
 
         combined_prompt = f"{system_prompt}\n----\n{content}"
 
         # ========================================
-        # 5. 会話履歴を除去
+        # 5. Remove the conversation history
         # ========================================
 
         body["messages"] = [
